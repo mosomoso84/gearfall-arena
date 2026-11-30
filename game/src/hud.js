@@ -69,7 +69,7 @@ function comboText(ctx, x, y, n, color) {
   ctx.fillText(n + ' HIT', x, y);
 }
 
-function drawTitle(ctx, nameA, nameB) {
+function drawTitle(ctx, fa, fb) {
   ctx.fillStyle = 'rgba(8,10,16,0.62)';
   ctx.fillRect(0, 0, ARENA.width, ARENA.height);
   ctx.textAlign = 'center';
@@ -80,11 +80,21 @@ function drawTitle(ctx, nameA, nameB) {
   ctx.fillStyle = '#cfd8e8';
   ctx.fillText('a two-player foundry duel', ARENA.width / 2, 262);
 
+  // Each fighter's name in its signature colour, with the palette shown as two
+  // painted chips beside it — colours as shapes, never as hex code text.
   ctx.font = '800 30px system-ui, sans-serif';
-  ctx.fillStyle = nameA;
-  ctx.fillText(nameA, ARENA.width / 2 - 240, 360);
-  ctx.fillStyle = nameB;
-  ctx.fillText(nameB, ARENA.width / 2 + 240, 360);
+  ctx.fillStyle = fa.colorTrim;
+  ctx.fillText(fa.name, ARENA.width / 2 - 240, 360);
+  ctx.fillStyle = fb.colorTrim;
+  ctx.fillText(fb.name, ARENA.width / 2 + 240, 360);
+  ctx.fillStyle = fa.colorBody;
+  roundRect(ctx, ARENA.width / 2 - 322, 374, 44, 14, 5);
+  ctx.fillStyle = fa.colorTrim;
+  roundRect(ctx, ARENA.width / 2 - 270, 374, 44, 14, 5);
+  ctx.fillStyle = fb.colorBody;
+  roundRect(ctx, ARENA.width / 2 + 278, 374, 44, 14, 5);
+  ctx.fillStyle = fb.colorTrim;
+  roundRect(ctx, ARENA.width / 2 + 226, 374, 44, 14, 5);
 
   ctx.font = '500 19px system-ui, sans-serif';
   ctx.fillStyle = '#aeb9cd';

@@ -73,6 +73,7 @@ function createWorld() {
   // One simulation tick with the two press sets already read (or scripted).
   world.stepWith = function stepWith(ia, ib) {
     ANIM_TICK++;
+    world.tick = (world.tick || 0) + 1;
     if (world.hitstop > 0) { world.hitstop--; updateEffects(); return; }
     const [a, b] = world.players;
 
@@ -164,6 +165,10 @@ function boot() {
   seedWorld(20261129);
   resetEffects(20);
 
+  // Debug handle so a headless harness can dump the live game state next to a
+  // screenshot without poking at internals by hand.
+  window.Gearfall = { world: world };
+
   if (params.get('shot')) {
     runShotScene(world, params.get('shot'), Number(params.get('seed') || 7));
   }
@@ -183,6 +188,13 @@ function boot() {
         world.stepWith(keys.player1(), keys.player2());
       }
     }
+    renderAll();
+    requestAnimationFrame(frame);
+  }
+
+  // One synchronous paint of the current world. The headless screenshotter
+  // calls this directly, so captured pixels never depend on whether rAF runs.
+  function renderAll() {
     const ctx = VIEW.ctx;
     drawBackdrop(ctx);
     const shown = world.players.length ? world.players : ensurePreview();
@@ -191,9 +203,9 @@ function boot() {
     drawProjectiles(ctx, world.projectiles);
     drawSparks(ctx);
     if (world.players.length) drawHud(ctx, world);
-    if (world.state === 'title') drawTitle(ctx, FIGHTERS[0].colorTrim, FIGHTERS[1].colorTrim);
-    requestAnimationFrame(frame);
+    if (world.state === 'title') drawTitle(ctx, FIGHTERS[0], FIGHTERS[1]);
   }
+  window.Gearfall.render = renderAll;
 
   // The title screen still shows the two fighters standing in the arena.
   let preview = null;

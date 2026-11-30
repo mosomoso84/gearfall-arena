@@ -16,6 +16,7 @@ import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { closeSync, lstatSync, openSync, readdirSync, readSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { readFileSync } from 'node:fs';
 import { buildDossier } from './vendor/makefun-game.ts';
 import { DOSSIER_MAX_BYTES, DOSSIER_MAX_IMAGES, DossierError, GAME_PATH_MAX_BYTES, INDEX_HTML_MAX_BYTES, type DossierCaps } from './vendor/makefun-game.ts';
 
@@ -26,6 +27,34 @@ mkdirSync(out, { recursive: true });
 cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
 mkdirSync(join(out, 'screenshots'), { recursive: true });
 if (existsSync(join(here, 'screenshots'))) cpSync(join(here, 'screenshots'), join(out, 'screenshots'), { recursive: true });
+
+// Gearfall Arena keeps a shots.json beside this file: one row per screenshot, naming its file and
+// the query its shot scene runs under. The dossier never reads it, so a row and a file drifting
+// apart is a build mistake the judge would only notice as a missing scene. Cross-check them here
+// and shout on stderr; the build still succeeds, because the images themselves are what ships.
+const shotComplaints: string[] = [];
+try {
+  const rows = JSON.parse(readFileSync(join(here, 'shots.json'), 'utf8')) as { name?: unknown; query?: unknown }[];
+  if (!Array.isArray(rows)) throw new Error('the manifest is not an array');
+  const named = new Set<string>();
+  for (const row of rows) {
+    const name = typeof row?.name === 'string' ? row.name : '';
+    const query = typeof row?.query === 'string' ? row.query : '';
+    if (name === '' || !query.startsWith('?shot=')) {
+      shotComplaints.push(`shots.json: a row needs a name and a query opening with ?shot= (${JSON.stringify(row)})`);
+      continue;
+    }
+    named.add(name);
+    if (!existsSync(join(here, 'screenshots', name))) shotComplaints.push(`shots.json: ${name} is promised but screenshots/${name} is not on disk`);
+  }
+  for (const entry of readdirSync(join(here, 'screenshots'))) {
+    if (entry.startsWith('.') || named.has(entry)) continue;
+    shotComplaints.push(`screenshots/: ${entry} ships without a shots.json row naming its scene`);
+  }
+} catch (err) {
+  shotComplaints.push(`shots.json unreadable: ${err instanceof Error ? err.message : String(err)}`);
+}
+for (const line of shotComplaints) console.warn(`main.ts: ${line}`);
 
 // The scorer's own caps (reference/gate.json): only text_max_bytes shapes the bytes; the others refuse an entry the
 // scorer would refuse (more than 4 screenshots or one over 256 KiB; more than 993 files in game/ or 48 MiB of game
